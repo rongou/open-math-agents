@@ -429,9 +429,10 @@ def taylor_coeffs_state(X_lo, X_hi, order):
     Compute Lorenz state Taylor coefficients X^[0..order] for batch (B, 3).
     Returns (C_lo, C_hi) of shape (order+1, B, 3).
     """
+    # Use unit stride along the batch for all Taylor coefficient arrays.
     B = X_lo.shape[0]
-    C_lo = np.empty((order + 1, B, 3), dtype=np.float64)
-    C_hi = np.empty((order + 1, B, 3), dtype=np.float64)
+    C_lo = np.empty((order + 1, 3, B), dtype=np.float64).transpose(0, 2, 1)
+    C_hi = np.empty((order + 1, 3, B), dtype=np.float64).transpose(0, 2, 1)
     C_lo[0] = X_lo
     C_hi[0] = X_hi
 
@@ -448,15 +449,15 @@ def taylor_coeffs_state(X_lo, X_hi, order):
         C_lo[k + 1, :, 0], C_hi[k + 1, :, 0] = iv_mul(sx_lo, sx_hi, inv_lo, inv_hi)
 
         # Cauchy sums: (x*z)_k and (x*y)_k
-        xz_lo = np.zeros(B, dtype=np.float64)
-        xz_hi = np.zeros(B, dtype=np.float64)
-        xy_lo = np.zeros(B, dtype=np.float64)
-        xy_hi = np.zeros(B, dtype=np.float64)
+        # Compute x*y and x*z in a single array, preserving sum order.
+        products_lo = np.zeros((B, 2), dtype=np.float64, order="F")
+        products_hi = np.zeros_like(products_lo)
         for j in range(k + 1):
-            p_lo, p_hi = iv_mul(C_lo[j, :, 0], C_hi[j, :, 0], C_lo[k - j, :, 2], C_hi[k - j, :, 2])
-            xz_lo, xz_hi = iv_add(xz_lo, xz_hi, p_lo, p_hi)
-            q_lo, q_hi = iv_mul(C_lo[j, :, 0], C_hi[j, :, 0], C_lo[k - j, :, 1], C_hi[k - j, :, 1])
-            xy_lo, xy_hi = iv_add(xy_lo, xy_hi, q_lo, q_hi)
+            prod = iv_mul(C_lo[j, :, :1], C_hi[j, :, :1],
+                          C_lo[k-j, :, 1:], C_hi[k-j, :, 1:])
+            products_lo, products_hi = iv_add(products_lo, products_hi, *prod)
+        xy_lo, xz_lo = products_lo.T
+        xy_hi, xz_hi = products_hi.T
 
         # dy = (rho*x_k - y_k - (x*z)_k)/(k+1)
         rx_lo, rx_hi = iv_scale_pos(RHO, xk_lo, xk_hi)
@@ -478,10 +479,11 @@ def taylor_coeffs_state_and_jac(X_lo, X_hi, order, M0_lo=None, M0_hi=None):
     3x3 variational Taylor coefficients M^[0..order] (order+1, B, 3, 3)
     starting from M^[0] = M0 (defaults to exact I_3).
     """
+    # Use unit stride along the batch for all Taylor coefficient arrays.
     B = X_lo.shape[0]
     C_lo, C_hi = taylor_coeffs_state(X_lo, X_hi, order)
-    M_lo = np.zeros((order + 1, B, 3, 3), dtype=np.float64)
-    M_hi = np.zeros((order + 1, B, 3, 3), dtype=np.float64)
+    M_lo = np.zeros((order + 1, 3, 3, B), dtype=np.float64).transpose(0, 3, 1, 2)
+    M_hi = np.zeros((order + 1, 3, 3, B), dtype=np.float64).transpose(0, 3, 1, 2)
     if M0_lo is None:
         eye = np.eye(3, dtype=np.float64)[None, :, :]
         M_lo[0] = eye
@@ -505,29 +507,19 @@ def taylor_coeffs_state_and_jac(X_lo, X_hi, order, M0_lo=None, M0_hi=None):
         # Cauchy sums for dM1 and dM2:
         # s_xm2_zm0 = sum_j (x_j * M2_{k-j} + z_j * M0_{k-j})
         # s_xm1_ym0 = sum_j (x_j * M1_{k-j} + y_j * M0_{k-j})
-        c1_lo = np.zeros((B, 3), dtype=np.float64)
-        c1_hi = np.zeros((B, 3), dtype=np.float64)
-        c2_lo = np.zeros((B, 3), dtype=np.float64)
-        c2_hi = np.zeros((B, 3), dtype=np.float64)
+        # Accumulate x*M_y + y*M_x and x*M_z + z*M_x together.
+        products_lo = np.zeros((2, 3, B), dtype=np.float64).transpose(2, 0, 1)
+        products_hi = np.zeros_like(products_lo)
         for j in range(k + 1):
-            xj_lo = C_lo[j, :, 0:1]
-            xj_hi = C_hi[j, :, 0:1]
-            yj_lo = C_lo[j, :, 1:2]
-            yj_hi = C_hi[j, :, 1:2]
-            zj_lo = C_lo[j, :, 2:3]
-            zj_hi = C_hi[j, :, 2:3]
+            prod = iv_mul(C_lo[j, :, :1, None], C_hi[j, :, :1, None],
+                          M_lo[k-j, :, 1:, :], M_hi[k-j, :, 1:, :])
+            products_lo, products_hi = iv_add(products_lo, products_hi, *prod)
+            prod = iv_mul(C_lo[j, :, 1:, None], C_hi[j, :, 1:, None],
+                          M_lo[k-j, :, :1, :], M_hi[k-j, :, :1, :])
+            products_lo, products_hi = iv_add(products_lo, products_hi, *prod)
+        c2_lo, c1_lo = products_lo[:, 0], products_lo[:, 1]
+        c2_hi, c1_hi = products_hi[:, 0], products_hi[:, 1]
 
-            p_lo, p_hi = iv_mul(xj_lo, xj_hi, M_lo[k - j, :, 2, :], M_hi[k - j, :, 2, :])
-            c1_lo, c1_hi = iv_add(c1_lo, c1_hi, p_lo, p_hi)
-            p_lo, p_hi = iv_mul(zj_lo, zj_hi, M_lo[k - j, :, 0, :], M_hi[k - j, :, 0, :])
-            c1_lo, c1_hi = iv_add(c1_lo, c1_hi, p_lo, p_hi)
-
-            q_lo, q_hi = iv_mul(xj_lo, xj_hi, M_lo[k - j, :, 1, :], M_hi[k - j, :, 1, :])
-            c2_lo, c2_hi = iv_add(c2_lo, c2_hi, q_lo, q_hi)
-            q_lo, q_hi = iv_mul(yj_lo, yj_hi, M_lo[k - j, :, 0, :], M_hi[k - j, :, 0, :])
-            c2_lo, c2_hi = iv_add(c2_lo, c2_hi, q_lo, q_hi)
-
-        # dM1 = (rho*M0 - M1 - c1)/(k+1)
         rm0_lo, rm0_hi = iv_scale_pos(RHO, m0_lo, m0_hi)
         t1_lo, t1_hi = iv_sub(rm0_lo, rm0_hi, m1_lo, m1_hi)
         t2_lo, t2_hi = iv_sub(t1_lo, t1_hi, c1_lo, c1_hi)
@@ -1364,19 +1356,20 @@ def taylor_coeffs_c2(X_lo, X_hi, order, M0_lo, M0_hi, H0_lo=None, H0_hi=None, C_
       M: (order+1, B, 3, 2)  1st variational (columns for e_x, e_y on Sigma)
       H: (order+1, B, 3, 3)  2nd variational (columns for pairs xx, xy, yy)
     """
+    # Use unit stride along the batch for all Taylor coefficient arrays.
     B = X_lo.shape[0]
     if C_pre is not None:
         C_lo, C_hi = C_pre
     else:
         C_lo, C_hi = iv.taylor_coeffs_state(X_lo, X_hi, order)
 
-    M_lo = np.zeros((order + 1, B, 3, 2), dtype=np.float64)
-    M_hi = np.zeros((order + 1, B, 3, 2), dtype=np.float64)
+    M_lo = np.zeros((order + 1, 3, 2, B), dtype=np.float64).transpose(0, 3, 1, 2)
+    M_hi = np.zeros((order + 1, 3, 2, B), dtype=np.float64).transpose(0, 3, 1, 2)
     M_lo[0] = M0_lo
     M_hi[0] = M0_hi
 
-    H_lo = np.zeros((order + 1, B, 3, 3), dtype=np.float64)
-    H_hi = np.zeros((order + 1, B, 3, 3), dtype=np.float64)
+    H_lo = np.zeros((order + 1, 3, 3, B), dtype=np.float64).transpose(0, 3, 1, 2)
+    H_hi = np.zeros((order + 1, 3, 3, B), dtype=np.float64).transpose(0, 3, 1, 2)
     if H0_lo is not None:
         H_lo[0] = H0_lo
         H_hi[0] = H0_hi
@@ -1397,27 +1390,18 @@ def taylor_coeffs_c2(X_lo, X_hi, order, M0_lo, M0_hi, H0_lo=None, H0_hi=None, C_
         s0_lo, s0_hi = iv.iv_scale_pos(iv.SIGMA, d0_lo, d0_hi)
         M_lo[k + 1, :, 0, :], M_hi[k + 1, :, 0, :] = iv.iv_mul(s0_lo, s0_hi, inv_lo, inv_hi)
 
-        c1_lo = np.zeros((B, 2), dtype=np.float64)
-        c1_hi = np.zeros((B, 2), dtype=np.float64)
-        c2_lo = np.zeros((B, 2), dtype=np.float64)
-        c2_hi = np.zeros((B, 2), dtype=np.float64)
+        # Accumulate x*M_y + y*M_x and x*M_z + z*M_x together.
+        products_lo = np.zeros((2, 2, B), dtype=np.float64).transpose(2, 0, 1)
+        products_hi = np.zeros_like(products_lo)
         for j in range(k + 1):
-            xj_lo = C_lo[j, :, 0:1]
-            xj_hi = C_hi[j, :, 0:1]
-            yj_lo = C_lo[j, :, 1:2]
-            yj_hi = C_hi[j, :, 1:2]
-            zj_lo = C_lo[j, :, 2:3]
-            zj_hi = C_hi[j, :, 2:3]
-
-            p_lo, p_hi = iv.iv_mul(xj_lo, xj_hi, M_lo[k - j, :, 2, :], M_hi[k - j, :, 2, :])
-            c1_lo, c1_hi = iv.iv_add(c1_lo, c1_hi, p_lo, p_hi)
-            p_lo, p_hi = iv.iv_mul(zj_lo, zj_hi, M_lo[k - j, :, 0, :], M_hi[k - j, :, 0, :])
-            c1_lo, c1_hi = iv.iv_add(c1_lo, c1_hi, p_lo, p_hi)
-
-            q_lo, q_hi = iv.iv_mul(xj_lo, xj_hi, M_lo[k - j, :, 1, :], M_hi[k - j, :, 1, :])
-            c2_lo, c2_hi = iv.iv_add(c2_lo, c2_hi, q_lo, q_hi)
-            q_lo, q_hi = iv.iv_mul(yj_lo, yj_hi, M_lo[k - j, :, 0, :], M_hi[k - j, :, 0, :])
-            c2_lo, c2_hi = iv.iv_add(c2_lo, c2_hi, q_lo, q_hi)
+            prod = iv_mul(C_lo[j, :, :1, None], C_hi[j, :, :1, None],
+                          M_lo[k-j, :, 1:, :], M_hi[k-j, :, 1:, :])
+            products_lo, products_hi = iv_add(products_lo, products_hi, *prod)
+            prod = iv_mul(C_lo[j, :, 1:, None], C_hi[j, :, 1:, None],
+                          M_lo[k-j, :, :1, :], M_hi[k-j, :, :1, :])
+            products_lo, products_hi = iv_add(products_lo, products_hi, *prod)
+        c2_lo, c1_lo = products_lo[:, 0], products_lo[:, 1]
+        c2_hi, c1_hi = products_hi[:, 0], products_hi[:, 1]
 
         rm0_lo, rm0_hi = iv.iv_scale_pos(iv.RHO, m0_lo, m0_hi)
         t1_lo, t1_hi = iv.iv_sub(rm0_lo, rm0_hi, m1_lo, m1_hi)
@@ -1441,10 +1425,10 @@ def taylor_coeffs_c2(X_lo, X_hi, order, M0_lo, M0_hi, H0_lo=None, H0_hi=None, C_
         # Cauchy sums for dH1 and dH2:
         # s1 = sum_j (x_j H2_{k-j} + z_j H0_{k-j} + M0_a_j M2_b_{k-j} + M2_a_j M0_b_{k-j})
         # s2 = sum_j (x_j H1_{k-j} + y_j H0_{k-j} + M0_a_j M1_b_{k-j} + M1_a_j M0_b_{k-j})
-        s1_lo = np.zeros((B, 3), dtype=np.float64)
-        s1_hi = np.zeros((B, 3), dtype=np.float64)
-        s2_lo = np.zeros((B, 3), dtype=np.float64)
-        s2_hi = np.zeros((B, 3), dtype=np.float64)
+        s1_lo = np.zeros((B, 3), dtype=np.float64, order="F")
+        s1_hi = np.zeros((B, 3), dtype=np.float64, order="F")
+        s2_lo = np.zeros((B, 3), dtype=np.float64, order="F")
+        s2_hi = np.zeros((B, 3), dtype=np.float64, order="F")
         for j in range(k + 1):
             xj_lo = C_lo[j, :, 0:1]
             xj_hi = C_hi[j, :, 0:1]
@@ -7699,8 +7683,8 @@ def cover_preimages(rib, core, ly):
             sl = np.full(B, np.nan)
             sh = np.full(B, np.nan)
             wg = np.zeros(B, dtype=np.int8)
-            for i0 in range(0, B, 1800):
-                i1 = min(B, i0 + 1800)
+            for i0 in range(0, B, 2700):
+                i1 = min(B, i0 + 2700)
                 res = poincare_return_state_rigorous(
                     init_lohner=tuple(a[i0:i1] for a in loh), order=order, max_t=max_t, rib=rib
                 )
@@ -7720,8 +7704,8 @@ def cover_preimages(rib, core, ly):
         sl_r = np.full(Bt, np.nan)
         sh_r = np.full(Bt, np.nan)
         wg_r = np.zeros(Bt, dtype=np.int8)
-        for i0 in range(0, Bt, 1800):
-            i1 = min(Bt, i0 + 1800)
+        for i0 in range(0, Bt, 2700):
+            i1 = min(Bt, i0 + 2700)
             res = poincare_return_state_rigorous(
                 init_lohner=tuple(a[i0:i1] for a in loh), order=order, max_t=max_t, rib=rib
             )
@@ -7923,8 +7907,8 @@ def centers(rib, table):
     x = iv_add(*iv_mul(SP_X_LO, SP_X_HI, sm, sm), *iv_mul(ES_X_LO, ES_X_HI, *t))
     y = iv_add(*iv_mul(SP_Y_LO, SP_Y_HI, sm, sm), *iv_mul(ES_Y_LO, ES_Y_HI, *t))
     parts = []
-    for i in range(0, len(sm), 1000):
-        out = poincare_return_rigorous(*[a[i : i + 1000] for a in x + y], order=11, max_t=4.5)
+    for i in range(0, len(sm), 1750):
+        out = poincare_return_rigorous(*[a[i : i + 1750] for a in x + y], order=11, max_t=4.5)
         parts.append(out)
     result = {k: np.concatenate([d[k] for d in parts]) for k in parts[0]}
     return result
