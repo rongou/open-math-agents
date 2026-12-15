@@ -2,6 +2,8 @@
 
 **Proposed answer** $V_8=19$. There are 595,440 labeled configurations modulo translation, rotation and positive scale. Identifying reflections and relabelings gives the 19 rows of `PHYSICAL` in `run.py`. Normalize two ordered sites to 0 and 1. Each row lists the other six positions as real and imaginary parts with denominator $10^{40}$. Each such box of coordinate radius $10^{-23}$ contains exactly one normalized solution.
 
+The checker prints the exact interval `[19,19]`. The project’s `tools/physics_merge.py` and `tools/physics_record.py` require strictly increasing endpoints for a recorded bound. Accordingly `claim.json` uses the integer enclosure `[18,19]` to record the upper bound. The proof below also establishes the matching lower bound.
+
 The same computation gives information for **unequal** circulations. With $\Gamma_i$ within $1/60000$ of one, all 595,440 labeled solutions persist. For instance, seven identical circulations and one different one give at least 77 classes, and eight distinct ones give at least 307,800. For each multiplicity pattern these bounds are exact in some neighborhood of equal circulation. Only existence and separation of the stated branches are claimed on the explicit perturbation boxes. Section 6 gives the 22 counts.
 
 ## How this relates to the earlier proofs
