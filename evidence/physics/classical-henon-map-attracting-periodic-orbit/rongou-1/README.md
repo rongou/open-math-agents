@@ -70,6 +70,16 @@ at the image $(X,Y)$. Negative means strictly inside that half-plane. At the cla
 For invariance, changing the parameters perturbs $X$ by $-\alpha x^2$ and $Y$ by $\beta x$. For entrance it also changes the input $y$ by $\beta w$, contributing that amount to $X$. In either case the error in the edge expression is at most $3000\cdot1000\cdot(M^2+2M)\cdot10^{-20}<1$ since the edge differences are below 3000 and the largest disk radius is below $10^{-20}$. Thus the strict signs persist.
 
 
+For a reproducibility check, the following are the ceilings of the eight maxima at the classical pair. The columns follow the directed edges in the order of the vertices in the problem, starting with the edge from $(-1.33,0.42)$ to $(1.32,0.133)$. Each entry uses the scaled edge expression above.
+
+| Maximized over | Edge 1 | Edge 2 | Edge 3 | Edge 4 |
+| --- | ---: | ---: | ---: | ---: |
+| Four source edges of $Q$ | -1992 | -275 | -46865 | -5812 |
+| Three entrance graphs | -46756 | -291 | -60510 | -1193828 |
+
+For example the most restrictive edge for invariance has exact maximum $-2461260408/8946665$. This leaves more than 275 units of slack before perturbation. The replay only requires one unit on each graph.
+
+
 ## Building and closing the cover
 
 Each column is an interval box of successive $x$ values. `grow` starts with three sites including the restricted mark. Each extension adds a free coordinate at one end. Either choice preserves coverage since a cycle extends in both directions. A split makes two closed children sharing the cut. Up to length 34 each new site splits at zero, then `trim` runs a short sweep at the new end. The widths and choices of which coordinate to subdivide or extend only affect efficiency. Starting at length 59, `prune_open` contracts the endpoints as described below. All open windows use the largest disk.
